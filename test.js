@@ -1,0 +1,20 @@
+process.env.ADMIN_PASSWORD = 'admin'; process.env.API_TOKEN = 'tok';
+process.env.DB_PATH = require('os').tmpdir() + '/kiosk-test-' + Date.now() + '.db';
+const assert = require('assert');
+const app = require('./server');
+const srv = app.listen(0, async () => {
+  const base = 'http://127.0.0.1:' + srv.address().port;
+  const post = (b, t = 'tok') => fetch(base + '/api/events', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify(b) });
+  const ev = { event: 'COLLECTION', kiosk_id: 'SOIL-SEN-001', tx_id: 'SOIL-SEN-001-T-000001', net_g: 12000, payout_piasters: 24000, time_synced: true };
+  assert.equal((await post(ev, 'bad')).status, 401);
+  assert.equal((await post(ev)).status, 201);
+  assert.equal((await post(ev)).status, 409);
+  assert.equal((await post({ event: 'HEARTBEAT', kiosk_id: 'SOIL-SEN-001', ads_ok: true, queue_pending: 0 })).status, 200);
+  const h = { 'x-admin-key': 'admin' };
+  const s = await (await fetch(base + '/api/summary', { headers: h })).json();
+  assert.equal(s.totals.oil_g, 12000); assert.equal(s.totals.collections, 1);
+  assert.equal((await fetch(base + '/api/summary')).status, 401);
+  const d = await (await fetch(base + '/api/devices', { headers: h })).json();
+  assert.equal(d.length, 1);
+  console.log('all tests passed'); srv.close(); process.exit(0);
+});

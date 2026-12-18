@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: soil-kiosk-server
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    envVars:
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: API_TOKEN
+        sync: false
+      - key: DB_PATH
+        value: /data/kiosk.db
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
